@@ -1,0 +1,16 @@
+.git
+.venv
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/uploads
+**/storage
+**/chroma_data
+.env
+.env.*
+*.db
+*.sqlite*
+*.pem
+*.key

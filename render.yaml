@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: incidentiq
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: EMBEDDING_PROVIDER
+        value: local_fallback
+      - key: STATIC_DIR
+        value: /app/static
+      - key: GEMINI_API_KEY
+        sync: false
