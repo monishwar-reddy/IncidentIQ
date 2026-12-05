@@ -1,0 +1,4 @@
+# Optional local PyTorch / SentenceTransformers embedding provider.
+# Install only when using EMBEDDING_PROVIDER=sentence_transformers.
+-r requirements.txt
+sentence-transformers>=3.0.0

@@ -1,0 +1,6 @@
+{"timestamp":"2026-12-05T16:00:01Z","level":"INFO","service":"billing-api","message":"Healthcheck OK"}
+{"timestamp":"2026-12-05T16:00:05Z","level":"ERROR","service":"redis-cache","correlation_id":"corr-301","message":"ECONNREFUSED 10.0.4.12:6379 connection refused"}
+{"timestamp":"2026-12-05T16:00:06Z","level":"ERROR","service":"redis-cache","correlation_id":"corr-302","message":"ECONNREFUSED 10.0.4.12:6379 connection refused"}
+{"timestamp":"2026-12-05T16:00:07Z","level":"ERROR","service":"redis-cache","correlation_id":"corr-303","message":"ECONNREFUSED 10.0.4.12:6379 connection refused"}
+{"timestamp":"2026-12-05T16:00:08Z", malformed json entry from broken log forwarder
+{"timestamp":"2026-12-05T16:00:09Z","level":"ERROR","service":"billing-api","correlation_id":"corr-301","message":"Dependency failure: cache lookup timed out waiting for redis-cache"}

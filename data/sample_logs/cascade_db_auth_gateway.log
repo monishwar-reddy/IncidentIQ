@@ -1,0 +1,13 @@
+2026-12-05T14:00:01Z INFO [api-gateway] req_id=req-100 corr_id=corr-100 GET /api/v1/health 200 4ms
+2026-12-05T14:00:02Z INFO [auth-service] Cache warmup completed for JWKS keys
+2026-12-05T14:00:05Z INFO [db-service] Checkpoint complete in 120ms
+2026-12-05T14:01:10Z WARN [db-service] HikariPool-1 connection utilization at 92% (46/50 active)
+2026-12-05T14:01:12Z CRITICAL [db-service] corr_id=corr-201 Connection pool exhausted: remaining connection slots are reserved for non-replication superuser connections
+2026-12-05T14:01:13Z ERROR [db-service] corr_id=corr-202 Cannot acquire connection from HikariPool-1 after 3000ms timeout
+2026-12-05T14:01:14Z ERROR [auth-service] req_id=req-201 corr_id=corr-201 ConnectionError: CannotAcquireConnectionException talking to db-service:5432
+  at AuthRepository.fetchSession(auth_repo.py:88)
+  at AuthService.verifyToken(auth_service.py:42)
+2026-12-05T14:01:15Z ERROR [auth-service] req_id=req-202 corr_id=corr-202 Auth service unavailable: failed to validate session against user store
+2026-12-05T14:01:16Z ERROR [api-gateway] req_id=req-201 corr_id=corr-201 504 Gateway Timeout waiting for upstream auth-service after 5000ms
+2026-12-05T14:01:17Z ERROR [api-gateway] req_id=req-202 corr_id=corr-202 504 Gateway Timeout upstream request timeout route=/api/v1/orders
+2026-12-05T14:01:18Z INFO [api-gateway] Metrics batch flushed to collector

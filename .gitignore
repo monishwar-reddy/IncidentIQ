@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+*.local
+npm-debug.log*
+
+# Environment & Secrets
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials.json
+*service-account*.json
+client_secret_*.json
+.npmrc
+.pypirc
+
+# Runtime Storage & Generated Data
+*.db
+*.sqlite
+*.sqlite3
+backend/storage/
+backend/chroma_data/
+backend/uploads/
+chroma_data/
+uploads/
+storage/
+tmp/
+*.tmp
+
+# Model caches
+.cache/
+models/
+*.bin
+*.safetensors
+*.pt
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
