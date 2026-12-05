@@ -1,5 +1,7 @@
 import type {
   HealthResponse,
+  DemoScenario,
+  DemoScenarioSummary,
   IncidentDetail,
   IncidentListResponse,
   LogUploadResponse,
@@ -24,6 +26,16 @@ async function handleResponse<T>(res: Response): Promise<T> {
 }
 
 export const api = {
+  listDemoScenarios(): Promise<DemoScenarioSummary[]> {
+    return fetch('/api/demo/scenarios').then((r) => handleResponse<DemoScenarioSummary[]>(r))
+  },
+
+  getDemoScenario(scenarioId: string): Promise<DemoScenario> {
+    return fetch(`/api/demo/scenarios/${encodeURIComponent(scenarioId)}`).then((r) =>
+      handleResponse<DemoScenario>(r),
+    )
+  },
+
   getHealth(): Promise<HealthResponse> {
     return fetch('/api/health').then((r) => handleResponse<HealthResponse>(r))
   },

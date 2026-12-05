@@ -99,3 +99,20 @@ class HealthResponse(BaseModel):
     embedding_provider: str
     runbook_count: int
     incident_count: int
+
+
+class DemoScenarioSummary(BaseModel):
+    id: str
+    title: str
+    description: str
+
+
+class DemoScenarioRunbook(BaseModel):
+    filename: str
+    content: str
+
+
+class DemoScenarioResponse(DemoScenarioSummary):
+    log_filename: str
+    logs: str
+    runbooks: list[DemoScenarioRunbook]

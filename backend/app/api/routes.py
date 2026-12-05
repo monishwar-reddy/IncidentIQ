@@ -1,6 +1,7 @@
 """REST API endpoints for IncidentIQ."""
 
 from collections import OrderedDict
+from pathlib import Path
 import time
 import uuid
 
@@ -23,6 +24,9 @@ from app.rag.vector_store import RunbookKnowledgeBase
 from app.reasoning.analyzer import build_rag_query, run_incident_analysis
 from app.schemas.api import (
     AnalyzeIncidentRequest,
+    DemoScenarioResponse,
+    DemoScenarioRunbook,
+    DemoScenarioSummary,
     HealthResponse,
     IncidentDetailResponse,
     IncidentListResponse,
@@ -43,6 +47,27 @@ _kb_instance: RunbookKnowledgeBase | None = None
 # In-memory bounded batch cache so uploaded log files are never persisted on ephemeral disk.
 _IN_MEMORY_BATCHES: OrderedDict[str, tuple[float, list[IngestedDocument]]] = OrderedDict()
 _BATCH_TTL_SECONDS = 1800
+_DEMO_DATA_DIR = Path(__file__).resolve().parents[3] / "data"
+_DEMO_SCENARIOS: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
+    "database-cascade": (
+        "Database connection-pool cascade",
+        "Synthetic database, auth, and gateway failure logs with matching runbooks.",
+        "cascade_db_auth_gateway.log",
+        ("database-runbook.md", "auth-service-runbook.md", "api-gateway-runbook.md"),
+    ),
+    "memory-injection": (
+        "Memory failure with prompt injection",
+        "Synthetic OOM and gateway errors containing an untrusted injection attempt.",
+        "adversarial_injection.log",
+        ("api-gateway-runbook.md",),
+    ),
+    "malformed-jsonl": (
+        "Dependency errors in mixed JSONL",
+        "Synthetic cache failures, duplicate events, and a malformed JSONL line.",
+        "mixed_events.jsonl",
+        (),
+    ),
+}
 
 
 def get_store() -> SQLiteStore:
@@ -76,6 +101,37 @@ def health_check(
         embedding_provider=settings.embedding_provider,
         runbook_count=len(store.list_runbooks()),
         incident_count=len(store.list_incidents()),
+    )
+
+
+@router.get("/demo/scenarios", response_model=list[DemoScenarioSummary])
+def list_demo_scenarios() -> list[DemoScenarioSummary]:
+    return [
+        DemoScenarioSummary(id=scenario_id, title=details[0], description=details[1])
+        for scenario_id, details in _DEMO_SCENARIOS.items()
+    ]
+
+
+@router.get("/demo/scenarios/{scenario_id}", response_model=DemoScenarioResponse)
+def get_demo_scenario(scenario_id: str) -> DemoScenarioResponse:
+    details = _DEMO_SCENARIOS.get(scenario_id)
+    if details is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Demo scenario not found.")
+
+    title, description, log_filename, runbook_filenames = details
+    return DemoScenarioResponse(
+        id=scenario_id,
+        title=title,
+        description=description,
+        log_filename=log_filename,
+        logs=(_DEMO_DATA_DIR / "sample_logs" / log_filename).read_text(encoding="utf-8"),
+        runbooks=[
+            DemoScenarioRunbook(
+                filename=filename,
+                content=(_DEMO_DATA_DIR / "sample_runbooks" / filename).read_text(encoding="utf-8"),
+            )
+            for filename in runbook_filenames
+        ],
     )
 
 

@@ -3,6 +3,21 @@ export type IncidentStatus = 'INVESTIGATING' | 'IDENTIFIED' | 'INSUFFICIENT_EVID
 export type ConfirmationStatus = 'CONFIRMED' | 'PROBABLE' | 'UNCONFIRMED'
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 
+export interface DemoScenarioSummary {
+  id: string
+  title: string
+  description: string
+}
+
+export interface DemoScenario {
+  id: string
+  title: string
+  description: string
+  log_filename: string
+  logs: string
+  runbooks: { filename: string; content: string }[]
+}
+
 export interface EvidenceItem {
   source_file: string
   line_number?: number | null

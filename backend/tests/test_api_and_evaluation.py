@@ -206,6 +206,26 @@ def _build_test_client(tmp_path: Path, llm_stub: LLMProvider) -> TestClient:
     return TestClient(app)
 
 
+def test_demo_scenarios_serve_only_bundled_samples(tmp_path: Path):
+    client = _build_test_client(tmp_path, DeterministicEvalLLM())
+
+    listed = client.get("/api/demo/scenarios")
+    assert listed.status_code == 200
+    assert {scenario["id"] for scenario in listed.json()} == {
+        "database-cascade",
+        "memory-injection",
+        "malformed-jsonl",
+    }
+
+    cascade = client.get("/api/demo/scenarios/database-cascade")
+    assert cascade.status_code == 200
+    assert "Connection pool exhausted" in cascade.json()["logs"]
+    assert any(runbook["filename"] == "database-runbook.md" for runbook in cascade.json()["runbooks"])
+
+    missing = client.get("/api/demo/scenarios/unknown")
+    assert missing.status_code == 404
+
+
 def test_end_to_end_eval_suite(tmp_path: Path):
     data_dir = Path(__file__).resolve().parents[2] / "data"
     llm = DeterministicEvalLLM(mode="normal")

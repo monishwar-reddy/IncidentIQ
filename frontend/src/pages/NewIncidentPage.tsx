@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AlertCircle, BookOpen, CheckCircle2, FileText, Loader2, Play, ShieldAlert, Upload } from 'lucide-react'
 import { api } from '../services/api'
-import type { IncidentDetail, LogUploadResponse, RunbookMeta } from '../types/incident'
+import type { DemoScenarioSummary, IncidentDetail, LogUploadResponse, RunbookMeta } from '../types/incident'
 
 interface NewIncidentPageProps {
   onIncidentAnalyzed: (detail: IncidentDetail) => void
@@ -15,12 +15,52 @@ export function NewIncidentPage({ onIncidentAnalyzed, onRunbooksUpdated }: NewIn
   const [incidentTitle, setIncidentTitle] = useState('')
   const [useRunbooks, setUseRunbooks] = useState(true)
   const [topK, setTopK] = useState(6)
+  const [demoScenarios, setDemoScenarios] = useState<DemoScenarioSummary[]>([])
+  const [selectedDemoScenario, setSelectedDemoScenario] = useState('')
+  const [loadingDemo, setLoadingDemo] = useState(false)
+  const [fileInputKey, setFileInputKey] = useState(0)
 
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [uploadResult, setUploadResult] = useState<LogUploadResponse | null>(null)
   const [uploadedRunbooks, setUploadedRunbooks] = useState<RunbookMeta[]>([])
   const [running, setRunning] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    api.listDemoScenarios()
+      .then((scenarios) => {
+        if (active) setDemoScenarios(scenarios)
+      })
+      .catch(() => {
+        if (active) setDemoScenarios([])
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function handleLoadDemoScenario() {
+    if (!selectedDemoScenario) return
+    setLoadingDemo(true)
+    setErrorMsg(null)
+    setStatusMsg(null)
+    try {
+      const sample = await api.getDemoScenario(selectedDemoScenario)
+      setIncidentTitle(sample.title)
+      setInlineLogs('')
+      setLogFiles([new File([sample.logs], sample.log_filename, { type: 'text/plain' })])
+      setRunbookFiles(
+        sample.runbooks.map((runbook) => new File([runbook.content], runbook.filename, { type: 'text/markdown' })),
+      )
+      setFileInputKey((key) => key + 1)
+      setStatusMsg(`Loaded ${sample.log_filename} and ${sample.runbooks.length} sample runbook(s).`)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Demo sample could not be loaded.')
+    } finally {
+      setLoadingDemo(false)
+    }
+  }
 
   async function handleRunAnalysis(e: React.FormEvent) {
     e.preventDefault()
@@ -108,6 +148,39 @@ export function NewIncidentPage({ onIncidentAnalyzed, onRunbooksUpdated }: NewIn
               </h2>
             </div>
 
+            <div className="mt-4">
+              <label htmlFor="demo-scenario" className="block text-xs font-medium text-slate-400">
+                Try a synthetic scenario
+              </label>
+              <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+                <select
+                  id="demo-scenario"
+                  value={selectedDemoScenario}
+                  onChange={(e) => setSelectedDemoScenario(e.target.value)}
+                  className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="">Select a sample</option>
+                  {demoScenarios.map((scenario) => (
+                    <option key={scenario.id} value={scenario.id}>
+                      {scenario.title}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleLoadDemoScenario}
+                  disabled={!selectedDemoScenario || loadingDemo || running}
+                  className="flex shrink-0 items-center justify-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3 py-2 text-sm font-medium text-indigo-200 transition hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {loadingDemo ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
+                  {loadingDemo ? 'Loading...' : 'Load sample'}
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                Live analysis requires a Gemini API key configured by the service operator.
+              </p>
+            </div>
+
             <label className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 bg-slate-950/60 px-6 py-8 text-center transition hover:border-indigo-500/60">
               <Upload className="h-7 w-7 text-slate-400" />
               <span className="mt-2 text-sm font-medium text-slate-200">
@@ -117,6 +190,7 @@ export function NewIncidentPage({ onIncidentAnalyzed, onRunbooksUpdated }: NewIn
                 Supports plain logs, syslog, JSON/JSONL. Max 5 MB per file. Treated as untrusted data.
               </span>
               <input
+                key={`logs-${fileInputKey}`}
                 type="file"
                 multiple
                 accept=".log,.txt,.json"
@@ -170,6 +244,7 @@ export function NewIncidentPage({ onIncidentAnalyzed, onRunbooksUpdated }: NewIn
                 Sections are chunked and embedded into ChromaDB with verbatim source citations.
               </span>
               <input
+                key={`runbooks-${fileInputKey}`}
                 type="file"
                 multiple
                 accept=".md"
