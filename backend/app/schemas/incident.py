@@ -12,6 +12,33 @@ class Severity(str, Enum):
     LOW = "LOW"
     UNKNOWN = "UNKNOWN"
 
+    @classmethod
+    def from_log_level(cls, level: str) -> "Severity":
+        return cls._missing_(level) or cls.UNKNOWN
+
+    @classmethod
+    def _missing_(cls, value: object) -> "Severity | None":
+        if not isinstance(value, str):
+            return None
+        aliases = {
+            "CRITICAL": "CRITICAL",
+            "FATAL": "CRITICAL",
+            "PANIC": "CRITICAL",
+            "HIGH": "HIGH",
+            "ERROR": "HIGH",
+            "ERR": "HIGH",
+            "MEDIUM": "MEDIUM",
+            "WARN": "MEDIUM",
+            "WARNING": "MEDIUM",
+            "LOW": "LOW",
+            "INFO": "LOW",
+            "DEBUG": "LOW",
+            "TRACE": "LOW",
+            "UNKNOWN": "UNKNOWN",
+        }
+        canonical = aliases.get(value.strip().upper())
+        return cls(canonical) if canonical else None
+
 
 class Status(str, Enum):
     INVESTIGATING = "INVESTIGATING"

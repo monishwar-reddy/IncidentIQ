@@ -100,16 +100,7 @@ class LogAnalysisSummary:
 
 
 def _map_level_to_severity(level: str) -> Severity:
-    lvl = level.upper()
-    if lvl in {"CRITICAL", "FATAL", "PANIC"}:
-        return Severity.CRITICAL
-    if lvl in {"ERROR", "ERR"}:
-        return Severity.HIGH
-    if lvl in {"WARN", "WARNING"}:
-        return Severity.MEDIUM
-    if lvl in {"INFO", "DEBUG", "TRACE"}:
-        return Severity.LOW
-    return Severity.UNKNOWN
+    return Severity.from_log_level(level)
 
 
 def _parse_epoch(ts_str: Optional[str]) -> Optional[float]:

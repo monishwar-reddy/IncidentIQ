@@ -13,7 +13,7 @@ from app.core.llm import LLMInvocationError, LLMProvider
 from app.database.sqlite_store import SQLiteStore
 from app.main import create_app
 from app.rag.vector_store import RunbookKnowledgeBase
-from app.schemas.incident import IncidentReport
+from app.schemas.incident import IncidentReport, Severity, TimelineEvent
 
 
 class DeterministicEvalLLM(LLMProvider):
@@ -204,6 +204,20 @@ def _build_test_client(tmp_path: Path, llm_stub: LLMProvider) -> TestClient:
     app.dependency_overrides[get_kb] = lambda: kb
     app.dependency_overrides[get_llm] = lambda: llm_stub
     return TestClient(app)
+
+
+def test_timeline_accepts_log_levels_as_canonical_severities():
+    event = TimelineEvent.model_validate(
+        {
+            "timestamp": "2026-12-05T14:01:14Z",
+            "service": "auth-service",
+            "severity": "ERROR",
+            "event": "ConnectionError talking to db-service",
+            "source_file": "cascade_db_auth_gateway.log",
+        }
+    )
+
+    assert event.severity == Severity.HIGH
 
 
 def test_demo_scenarios_serve_only_bundled_samples(tmp_path: Path):
