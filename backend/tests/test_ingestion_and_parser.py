@@ -82,3 +82,23 @@ def test_prompt_injection_detection_preserves_surrounding_evidence():
     summary = preprocess_logs([doc])
     anomalies = detect_anomalies(summary)
     assert any(a.category == "db_connection_exhaustion" for a in anomalies)
+
+
+def test_specific_anomaly_does_not_duplicate_generic_critical_error():
+    specific_doc = validate_and_ingest_file(
+        "critical-pool.log",
+        b"2026-01-01T10:00:00Z CRITICAL [db] Connection pool exhausted",
+        ALLOWED_LOG_EXTENSIONS,
+    )
+    specific_anomalies = detect_anomalies(preprocess_logs([specific_doc]))
+    assert {anomaly.category for anomaly in specific_anomalies} == {
+        "db_connection_exhaustion"
+    }
+
+    generic_doc = validate_and_ingest_file(
+        "critical-fatal.log",
+        b"2026-01-01T10:00:00Z ERROR [worker] Fatal process state",
+        ALLOWED_LOG_EXTENSIONS,
+    )
+    generic_anomalies = detect_anomalies(preprocess_logs([generic_doc]))
+    assert {anomaly.category for anomaly in generic_anomalies} == {"critical_error"}

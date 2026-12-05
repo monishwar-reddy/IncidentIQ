@@ -69,13 +69,11 @@ _ANOMALY_RULES: list[tuple[str, Severity, str, re.Pattern[str]]] = [
             re.IGNORECASE,
         ),
     ),
-    (
-        "critical_error",
-        Severity.CRITICAL,
-        "Critical or fatal application failure",
-        re.compile(r"\b(critical|fatal|panic|unhandled\s+exception|segmentation\s+fault)\b", re.IGNORECASE),
-    ),
 ]
+_CRITICAL_ERROR_PATTERN = re.compile(
+    r"\b(critical|fatal|panic|unhandled\s+exception|segmentation\s+fault)\b",
+    re.IGNORECASE,
+)
 
 
 def detect_anomalies(summary: LogAnalysisSummary) -> list[AnomalyItem]:
@@ -95,8 +93,10 @@ def detect_anomalies(summary: LogAnalysisSummary) -> list[AnomalyItem]:
                 grouped[(category, ev.service, ev.source_file)].append(ev)
                 rule_meta[category] = (sev, desc)
                 matched_any = True
-        # Catch generic CRITICAL/FATAL events not matched by specific rules
-        if not matched_any and ev.severity == Severity.CRITICAL:
+        # Keep critical/fatal events as a fallback instead of double-counting specific matches.
+        if not matched_any and (
+            ev.severity == Severity.CRITICAL or _CRITICAL_ERROR_PATTERN.search(text)
+        ):
             grouped[("critical_error", ev.service, ev.source_file)].append(ev)
             rule_meta["critical_error"] = (Severity.CRITICAL, "Critical severity log event")
 
